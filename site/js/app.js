@@ -22,7 +22,7 @@
     name: 'Add a name.', ticker: 'Add a ticker.', image: 'Add an image.',
     taken: 'That ticker already flies on CTRL.',
     funds: 'Your wallet needs about 0.03 SOL plus your first buy.',
-    notLive: "Launches open when CTRL's LaunchLab platform is live."
+    notLive: ''
   };
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
