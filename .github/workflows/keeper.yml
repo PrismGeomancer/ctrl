@@ -1,0 +1,32 @@
+name: CTRL autopilot
+on:
+  schedule:
+    - cron: '*/5 * * * *'   # GitHub may delay scheduled runs by several minutes
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: Dry run (send nothing)
+        type: boolean
+        default: true
+concurrency:
+  group: ctrl-autopilot     # never two runs at once
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run keeper -- ${{ inputs.dry && '--dry' || '' }}
+        env:
+          AUTOPILOT_KEYPAIR: ${{ secrets.AUTOPILOT_KEYPAIR }}
+          RPC_URL: ${{ secrets.RPC_URL }}
+          JUPITER_API_KEY: ${{ secrets.JUPITER_API_KEY }}

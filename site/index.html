@@ -1,0 +1,718 @@
+<!doctype html>
+<!--
+  CTRL · The autopilot launchpad
+  A Solana launchpad on Raydium LaunchLab where every coin flies on autopilot: 1% of every curve trade
+  fills the coin's reserve, and when the price cracks 30% under its 24h high the autopilot buys the dip
+  and burns it. Built on the Controller page template; the engine is kept, the copy and data are CTRL's.
+
+  MAP
+  tokens    css/site.css :root: --ink, --haze, --pale, --line, --glacier (cyan accent), --bg, --mist;
+            Inter Tight (--sans, light display) and JetBrains Mono (--mono, bracketed labels)
+  sections  nav, hero, promise, gear, numbers, solutions, capabilities, controller, software, terrain, footer
+            (each region carries data-section); most are tall sections with a sticky full-screen .frame
+  scripts   js/config.js  every address and link (empty = hidden)
+            js/rule.js    the rule math (also used by the keeper and the tests)
+            js/sources.js read-only chain + Raydium data (also used by the keeper)
+            js/site.js    the template engine: projector, render registry, hero drone, the crack, the pilot
+                          radar, rule arcs, coin-life point clouds, flyable drone, catch pipeline, terrain
+            js/app.js     live HUD, hash routes (#/coins, #/coin/<mint>, #/log, #/launch), launch dialog
+  assets    img/logo-*.png (the CTRL mark); everything else is drawn on canvas or in SVG
+
+  ADAPTING
+  - Scroll scenes read prog(section) (0-1 across the section's height); change --h / --hm to lengthen a scene.
+  - Coin-life scenes are built in buildScene(k); terrain hotspots are the HS array.
+  - prefers-reduced-motion: animations and transitions are cut to near zero and the preloader is short.
+-->
+<html lang="en" class="loading">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CTRL — The autopilot launchpad</title>
+  <meta name="description"
+    content="CTRL is a Solana launchpad on Raydium LaunchLab where every coin flies on autopilot. 1% of every trade fills its reserve. When the price cracks 30% under its 24h high, the autopilot buys the dip and burns it.">
+  <meta name="theme-color" content="#f6f8f8">
+  <meta property="og:title" content="CTRL — The autopilot launchpad">
+  <meta property="og:description" content="Charts crack. The autopilot catches it.">
+  <meta property="og:image" content="img/logo-512.png">
+  <link rel="icon" type="image/png" href="data:image/png;base64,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">
+  <link rel="apple-touch-icon" href="img/logo-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+
+<body>
+
+  <!-- ============ PRELOADER ============ -->
+  <div id="pre" role="status" aria-label="Loading CTRL">
+    <div class="pan t"><i></i></div>
+    <div class="pan b"><i></i></div>
+    <div class="pc">
+      <canvas id="preCv" aria-hidden="true"></canvas>
+      <div class="row"><span class="mono br">CTRL</span><span class="mono br haze">Autopilot pre-flight</span>
+      </div>
+      <div class="row" style="flex-direction:column;align-items:stretch;gap:0">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px">
+          <p id="prePctWrap" aria-hidden="true"><span id="prePct">0</span><span class="mono">%</span></p>
+          <div class="pre-r"><span class="mono haze" id="preIdx">01 / 04</span><span class="mono" id="preStage">Reading the chain</span><span class="mono haze">Chain reads <span id="prePts">0</span></span></div>
+        </div>
+        <div class="pre-bar"><span id="preBar"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="rails" aria-hidden="true">
+    <i style="left:12px"></i><i style="right:12px"></i>
+    <div class="ruler"
+      style="left:20px;width:8px;background-image:repeating-linear-gradient(to bottom,#e3e8ea 0 1px,transparent 1px 18px)">
+    </div>
+    <div class="ruler"
+      style="left:20px;width:14px;background-image:repeating-linear-gradient(to bottom,#d3dadd 0 1px,transparent 1px 72px)">
+    </div>
+    <div class="ruler"
+      style="right:20px;width:8px;background-image:repeating-linear-gradient(to bottom,#e3e8ea 0 1px,transparent 1px 18px)">
+    </div>
+    <div class="ruler"
+      style="right:20px;width:14px;background-image:repeating-linear-gradient(to bottom,#d3dadd 0 1px,transparent 1px 72px)">
+    </div>
+  </div>
+
+  <header class="hdr" data-section="nav">
+    <div class="hdr-in">
+      <a href="#hero" class="brand" aria-label="CTRL, back to top">
+        <img class="brand-mark" src="img/logo-180.png" width="46" height="46" alt="" aria-hidden="true">
+        <b>ctrl</b><i></i><em>Autopilot launchpad</em>
+      </a>
+      <p class="hdr-mid md">Every coin flies itself</p>
+      <div class="hdr-r">
+        <p class="mono clock">GMT <time id="clock">--:--</time></p>
+        <a class="hdr-x" data-cfg="x" data-link="x" href="https://x.com/onCTRL_" target="_blank" rel="noopener">Twitter</a>
+        <button id="menuBtn" type="button" aria-expanded="false" aria-controls="menu">menu</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="menu" role="dialog" aria-modal="true" aria-label="Site menu" aria-hidden="true">
+    <div class="wrap">
+      <nav aria-label="Sections">
+        <ul id="menuList"></ul>
+      </nav>
+      <div class="menu-foot">
+        <div style="display:flex;flex-direction:column;gap:12px"><span class="mono br haze">CTRL Autopilot</span>
+          <p>A Solana launchpad where every coin carries a reserve and an autopilot that buys its cracks and burns them.</p>
+        </div>
+        <button class="btn" data-book>Launch a coin<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round">
+            <path d="M7 7h10v10M7 17 17 7" />
+          </svg></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ring" aria-hidden="true">
+    <svg viewBox="0 0 44 44">
+      <circle cx="22" cy="22" r="20.5" fill="rgba(246,248,248,.7)" stroke="#d9dfe2" />
+      <circle id="ringArc" cx="22" cy="22" r="20.5" fill="none" stroke="#1d2a31" stroke-dasharray="128.8"
+        stroke-dashoffset="128.8" />
+    </svg>
+    <div class="win">
+      <div class="reel" id="reel">
+        <div>1</div>
+        <div>2</div>
+        <div>3</div>
+        <div>4</div>
+        <div>5</div>
+        <div>6</div>
+      </div>
+    </div>
+  </div>
+  <div id="cursor" aria-hidden="true"></div>
+
+  <main id="content">
+
+    <!-- ============ HERO ============ -->
+    <section id="hero" data-section="hero" aria-labelledby="hero-title">
+      <div class="hero-card">
+        <div class="ghost" aria-hidden="true"><span>ctrl</span></div>
+        <canvas id="heroCv" aria-hidden="true"></canvas>
+        <svg class="cross" style="left:20px;top:20px" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 0v16M0 8h16" stroke="#b9c3c8" />
+        </svg>
+        <svg class="cross md" style="right:20px;bottom:20px" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 0v16M0 8h16" stroke="#b9c3c8" />
+        </svg>
+        <div class="hero-top"><span class="mono br">CTRL</span><span class="dash md"></span><span
+            class="mono md">The autopilot launchpad</span></div>
+        <div class="hud mono md" aria-label="Live totals">
+          <span><b>LINE</b>-30%</span>
+          <span><b>RESERVES</b><em id="hRes" style="font-style:normal">--</em></span>
+          <span><b>COINS</b><em id="hCoins" style="font-style:normal">--</em></span>
+          <span><b>CATCHES</b><em id="hCatch" style="font-style:normal">--</em></span>
+          <span><b>SCAN</b>05 MIN</span>
+        </div>
+        <h1 id="hero-title" class="hero-h">
+          <span class="l"><span>Charts crack. The autopilot catches it.</span></span>
+          <span class="l"><span>Every coin carries a reserve that buys its own dips and burns them.</span></span>
+        </h1>
+        <div class="hero-scroll"><span class="md">Scroll Down</span><span class="dots9" aria-hidden="true"><i></i><i
+              style="animation-delay:.16s"></i><i style="animation-delay:.32s"></i><i
+              style="animation-delay:.16s"></i><i style="animation-delay:.32s"></i><i
+              style="animation-delay:.48s"></i><i style="animation-delay:.32s"></i><i
+              style="animation-delay:.48s"></i><i style="animation-delay:.64s"></i></span></div>
+      </div>
+    </section>
+
+    <!-- ============ PROMISE ============ -->
+    <section id="promise" class="sec" data-section="promise" style="--h:220vh;--hm:240vh"
+      aria-labelledby="promise-title">
+      <div class="frame" data-io>
+        <div class="hl" style="top:100px"></div>
+        <div class="vl md" style="left:58%;top:100px;bottom:0"></div>
+        <canvas id="sagCv" aria-hidden="true"></canvas>
+        <div class="promise-copy">
+          <div>
+            <div class="lbl"><span class="mono br">The problem</span><i class="dash"></i></div>
+            <h2 id="promise-title" class="promise-h" data-words data-range="0.06,0.62">Every chart cracks sooner or later.
+              On most launchpads nobody is there to catch it, except whoever is fastest.</h2>
+          </div>
+        </div>
+        <span class="mono br haze corner-bl">Crack, caught</span>
+        <div class="ring-sm" aria-hidden="true"><svg viewBox="0 0 48 48">
+            <circle cx="24" cy="24" r="21" fill="none" stroke="#dde3e5" />
+            <circle id="promRing" cx="24" cy="24" r="21" fill="none" stroke="#1d2a31" stroke-dasharray="131.95"
+              stroke-dashoffset="131.95" />
+          </svg><span>01</span></div>
+      </div>
+    </section>
+
+    <!-- ============ GEAR ============ -->
+    <section id="gear" class="sec" data-section="gear" style="--h:240vh;--hm:260vh" aria-labelledby="gear-title">
+      <div class="frame" data-io>
+        <div class="gear-title">
+          <h2 id="gear-title" class="display giant"><span class="mask"><span>Pilot</span></span></h2>
+        </div>
+        <canvas id="gearCv" aria-hidden="true"></canvas>
+        <div class="gear-legend mono md" aria-hidden="true"><span><i style="background:#1d2a31"></i>Price</span><span><i style="background:#5fbfd0"></i>Reads 2–5</span></div>
+        <div class="hl" style="top:52%"></div>
+        <div class="vl md" style="left:50%;top:57%;bottom:0"></div>
+        <div class="gear-grid">
+          <div>
+            <div class="lbl"><span class="mono br">Every 5 minutes</span><i class="dash"></i></div>
+            <ul class="md">
+              <li><i></i><span class="mono">Reads Raydium LaunchLab candles</span></li>
+              <li><i></i><span class="mono">Tracks the 24h high</span></li>
+              <li><i></i><span class="mono">Checks the reserve</span></li>
+              <li><i></i><span class="mono">Signs one public transaction</span></li>
+            </ul>
+          </div>
+          <div>
+            <p class="gear-big" data-words data-range="0.1,0.45">One autopilot per coin, with one job: catch the crack.</p>
+            <p class="gear-small" data-words data-range="0.35,0.85">Every five minutes it reads the coin's price, its 24h
+              high, its volume, its reserve and its last catch. Five reads, one decision: wait, or buy the dip and burn it.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ NUMBERS ============ -->
+    <section id="numbers" class="sec" data-section="numbers" style="--h:320vh;--hm:340vh"
+      aria-labelledby="numbers-title">
+      <div class="frame" data-io>
+        <div class="num-head">
+          <h2 id="numbers-title" class="mono">[ The rule ]</h2><i class="dash md"></i><span
+            class="mono haze md">Written into every coin at launch</span>
+        </div>
+        <div class="arc-wrap" aria-hidden="true"><canvas id="numCv"></canvas><svg id="arcSvg"
+            viewBox="-112 -112 224 224"></svg></div>
+        <div class="num-bottom">
+          <div class="hl" style="top:0"></div>
+          <div class="num-label mono">[ <span id="numLabel" aria-live="polite">RESERVE</span> ]</div>
+          <div class="num-badge" aria-hidden="true"><svg viewBox="0 0 32 32">
+              <g class="on">
+                <circle cx="16" cy="16" r="3.2" />
+              </g>
+              <g>
+                <circle cx="10" cy="10" r="1.6" />
+                <circle cx="16" cy="10" r="1.6" />
+                <circle cx="22" cy="10" r="1.6" />
+                <circle cx="10" cy="16" r="1.6" />
+                <circle cx="16" cy="16" r="1.6" />
+                <circle cx="22" cy="16" r="1.6" />
+                <circle cx="10" cy="22" r="1.6" />
+                <circle cx="16" cy="22" r="1.6" />
+                <circle cx="22" cy="22" r="1.6" />
+              </g>
+              <g>
+                <circle cx="16" cy="16" r="1.8" />
+                <circle cx="25" cy="16" r="1.35" />
+                <circle cx="22.36" cy="22.36" r="1.35" />
+                <circle cx="16" cy="25" r="1.35" />
+                <circle cx="9.64" cy="22.36" r="1.35" />
+                <circle cx="7" cy="16" r="1.35" />
+                <circle cx="9.64" cy="9.64" r="1.35" />
+                <circle cx="16" cy="7" r="1.35" />
+                <circle cx="22.36" cy="9.64" r="1.35" />
+              </g>
+            </svg></div>
+          <div class="num-grid">
+            <div class="stat on">
+              <p><span class="v" data-to="1">1</span><span class="u">%</span></p><span class="mono br">Of every trade fills
+                the reserve</span>
+            </div>
+            <div class="stat">
+              <p><span class="v" data-to="30">30</span><span class="u">%</span></p><span
+                class="mono br">Under the 24h high arms the autopilot</span>
+            </div>
+            <div class="stat">
+              <p><span class="v" data-to="0">0</span><span class="u">%</span></p><span class="mono br">To the creator, 0% to
+                CTRL</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SOLUTIONS ============ -->
+    <section id="solutions" class="sec" data-section="solutions" style="--h:400vh;--hm:440vh"
+      aria-labelledby="solutions-title">
+      <div class="frame sol-frame" data-io>
+        <h2 id="solutions-title" class="display sol-title"><span class="mask"><span>Coin life</span></span></h2>
+        <div style="display:flex;flex-direction:column;flex:1;min-height:0">
+          <div class="tabs-row">
+            <div class="tabs" role="tablist" aria-label="Coin life">
+              <button type="button" role="tab" aria-selected="true">Launch</button>
+              <button type="button" role="tab" aria-selected="false">Curve</button>
+              <button type="button" role="tab" aria-selected="false">Crack</button>
+              <button type="button" role="tab" aria-selected="false">Graduate</button>
+              <span id="tabLine" aria-hidden="true"></span>
+            </div>
+            <span class="mono haze md"><span id="solIdx">01</span> / 04</span>
+          </div>
+          <div class="sol-grid">
+            <div class="stack" id="solCopy">
+              <p class="sol-copy on"><span style="color:var(--ink)">One signature creates the coin on Raydium
+                  LaunchLab.</span> <span data-split>A fixed supply of 1,000,000,000, no mint authority, no freeze
+                  authority and the autopilot rule written into its metadata.</span></p>
+              <p class="sol-copy" style="opacity:0"><span style="color:var(--ink)">Every buy and every sell on the curve
+                  pays the 1% CTRL fee.</span> <span data-split>All of it is counted to that coin's reserve. The creator
+                  gets 0%. CTRL gets 0%.</span></p>
+              <p class="sol-copy" style="opacity:0"><span style="color:var(--ink)">When the price falls 30% under its 24h
+                  high, the coin is armed.</span> <span data-split>The autopilot spends a fifth of the coin's reserve on
+                  the coin through Jupiter and burns everything it bought, in one transaction.</span></p>
+              <p class="sol-copy" style="opacity:0"><span style="color:var(--ink)">When the curve fills, the coin moves to
+                  a Raydium pool.</span> <span data-split>The autopilot keeps watching the 24h high, so the rule follows
+                  the coin after graduation.</span></p>
+            </div>
+            <div class="sol-mid">
+              <div class="panel" id="solPanel">
+                <canvas id="solCv" aria-hidden="true"></canvas>
+                <div class="flash" id="solFlash"></div>
+                <div class="sweep" aria-hidden="true"></div>
+                <div class="corners" aria-hidden="true"><span class="a"></span><span class="b"></span><span
+                    class="c"></span><span class="d"></span></div>
+                <span class="mono br tl">Autopilot view</span>
+                <div class="bl mono" id="solCap">
+                  <span>New coin, 1,000,000,000 supply, rule in metadata</span>
+                  <span style="opacity:0">Curve trade, 1% counted to the reserve</span>
+                  <span style="opacity:0">Price at -30% from 24h high, autopilot armed</span>
+                  <span style="opacity:0">Graduated to Raydium, autopilot still watching</span>
+                </div>
+              </div>
+              <div class="chips" id="chips">
+                <ul aria-label="Launch">
+                  <li>Name</li>
+                  <li>Ticker</li>
+                  <li>Image</li>
+                  <li>First buy</li>
+                </ul>
+                <ul aria-label="Curve" style="opacity:0">
+                  <li>1% reserve</li>
+                  <li>0.25% Raydium</li>
+                  <li>0% creator</li>
+                  <li>0% CTRL</li>
+                </ul>
+                <ul aria-label="Crack" style="opacity:0">
+                  <li>Armed</li>
+                  <li>Buy 20%</li>
+                  <li>Burn 100%</li>
+                  <li>Wait 1 hour</li>
+                </ul>
+                <ul aria-label="Graduate" style="opacity:0">
+                  <li>Raydium pool</li>
+                  <li>Same rule</li>
+                  <li>Same reserve</li>
+                  <li>Same log</li>
+                </ul>
+              </div>
+            </div>
+            <dl class="specs" data-io>
+              <div>
+                <dt>Reserve fee</dt>
+                <dd><b data-count="1">0</b><small>%</small></dd>
+              </div>
+              <div>
+                <dt>Trigger</dt>
+                <dd><b data-count="30">0</b><small>% under 24h high</small></dd>
+              </div>
+              <div>
+                <dt>Spend per catch</dt>
+                <dd><b data-count="20">0</b><small>%</small></dd>
+              </div>
+              <div>
+                <dt>Cooldown</dt>
+                <dd><b data-count="60">0</b><small>min</small></dd>
+              </div>
+              <div>
+                <dt>Supply</dt>
+                <dd><b data-count="1">0</b><small>B</small></dd>
+              </div>
+              <div>
+                <dt>Creator cut</dt>
+                <dd><b data-count="0">0</b><small>%</small></dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CAPABILITIES ============ -->
+    <section id="capabilities" class="sec" data-section="capabilities" style="--h:360vh;--hm:380vh"
+      aria-labelledby="capabilities-title">
+      <div class="frame cap-frame" data-io>
+        <h2 id="capabilities-title" aria-label="How it works" class="display cap-title"><span class="mask"><span
+              class="letters" data-letters aria-hidden="true">How it works</span></span></h2>
+        <div class="hl in" style="position:relative;left:0;right:0;margin-top:12px;flex-shrink:0;transform:none"></div>
+        <div class="cap-grid">
+          <div style="position:relative">
+            <span class="steps-tick md" id="capTick" aria-hidden="true"></span>
+            <ol class="steps" id="capSteps">
+              <li class="on"><span class="mono md">01</span><span>Watch</span></li>
+              <li><span class="mono md">02</span><span>Catch</span></li>
+              <li><span class="mono md">03</span><span>Burn</span></li>
+            </ol>
+          </div>
+          <div class="live">
+            <canvas id="capCv" aria-hidden="true"></canvas>
+            <span class="mono br tl">Live view</span>
+            <span class="tr" aria-hidden="true"><i></i><span class="mono">Live</span></span>
+            <div class="bl mono" id="capCap"><span>5 reads every 5 minutes</span><span style="opacity:0">20% of the reserve
+                per catch</span><span style="opacity:0">Bought tokens burned in the same transaction</span></div>
+          </div>
+          <div class="cap-stat" id="capStat">
+            <div>
+              <p class="big">5 min</p>
+              <p class="txt">The autopilot reads every coin's candles every five minutes and draws its trigger line 30%
+                under the 24h high. The line moves up when the coin makes a new high.</p>
+            </div>
+            <div style="opacity:0">
+              <p class="big">20%</p>
+              <p class="txt">Under the line, the autopilot spends a fifth of that coin's reserve on the coin through
+                Jupiter. Then it waits an hour before it can catch again.</p>
+            </div>
+            <div style="opacity:0">
+              <p class="big">100%</p>
+              <p class="txt">Everything it buys is burned in the same transaction, with a memo naming the coin. The
+                supply only goes down.</p>
+            </div>
+          </div>
+        </div>
+        <span class="mono br cap-foot" style="left:16px">Tech</span>
+        <span class="mono br cap-foot" style="right:16px">Stats</span>
+      </div>
+    </section>
+
+    <!-- ============ CONTROLLER ============ -->
+    <section id="controller" class="sec" data-section="controller" style="--h:400vh" aria-labelledby="controller-title">
+      <div class="frame ctl-frame" data-io>
+        <h2 id="controller-title" aria-label="Controller" class="display ctl-title"><span class="mask"><span
+              class="letters" data-letters aria-hidden="true">Controller</span></span></h2>
+        <div class="tele-m sm mono" aria-hidden="true">
+          <div><span class="haze">Hdg</span> <span data-t="hdg">000°</span></div>
+          <div><span class="haze">Pit</span> <span data-t="pit"> 00°</span></div>
+          <div><span class="haze">Rol</span> <span data-t="rol"> 00°</span></div>
+          <div><span class="haze">Spd</span> <span data-t="spd">0.0</span></div>
+        </div>
+        <div class="hl in" style="position:relative;left:0;right:0;margin-top:14px;flex-shrink:0;transform:none"></div>
+        <div class="ctl-grid">
+          <div class="ctl-left">
+            <div>
+              <span class="mono cb haze">Take the controls</span>
+              <p class="h">Fly it yourself. Then let the coin do it.</p>
+              <p class="s md">This is how the autopilot sees a coin: the chart as ground, scanned line by line. Fly over
+                it and watch it light up.</p>
+            </div>
+            <ul class="md mono">
+              <li class="cb">Left stick — climb + turn</li>
+              <li class="cb">Right stick — pitch + roll</li>
+              <li class="cb">Triggers — slow + boost</li>
+              <li class="cb">Buttons — lights · scan · wake</li>
+            </ul>
+          </div>
+          <div class="ctl-mid">
+            <div class="stage" id="stage"><canvas id="ctlCv" aria-hidden="true"></canvas><svg id="compass"
+                viewBox="-100 -30 200 60" aria-hidden="true"></svg></div>
+            <div class="pad-zone">
+              <div class="pad" role="group" aria-label="Flight controller. Drag the sticks to fly the drone."
+                data-cursor="hover">
+                <div class="trig l" data-trig="q">L2 · SLOW</div>
+                <div class="trig r" data-trig="e">R2 · BOOST</div>
+                <div class="well" id="stickL" aria-label="Left stick">
+                  <div class="knob"></div>
+                </div>
+                <div class="pad-mid">
+                  <div class="screen" aria-hidden="true"><span><b>ALT</b><i data-t="alt"
+                        style="font-style:normal">12.0</i>m</span><span><b>BAT</b><i data-t="bat"
+                        style="font-style:normal">98</i>%</span><span><b>PTS</b><i data-t="pts"
+                        style="font-style:normal">0</i></span><span><b>CTRL</b></span></div>
+                  <div class="pbtns"><button type="button" data-act="lights" aria-pressed="true"
+                      aria-label="Lights"><i></i></button><button type="button" data-act="scan" aria-pressed="true"
+                      aria-label="Scan"><i></i></button><button type="button" data-act="awake" aria-pressed="true"
+                      aria-label="Wake"><i></i></button></div>
+                  <div class="pbl" aria-hidden="true"><span>LGT</span><span>SCN</span><span>WAK</span></div>
+                </div>
+                <div class="well" id="stickR" aria-label="Right stick">
+                  <div class="knob"></div>
+                </div>
+              </div>
+              <p class="keys mono md" aria-hidden="true">WASD fly · arrows pitch · Q E triggers · R reset</p>
+            </div>
+          </div>
+          <div class="tele md mono" aria-hidden="true">
+            <div>{ <span class="haze">Heading</span> <span data-t="hdg">000°</span> }<i><b data-bar="hdg"></b></i></div>
+            <div>{ <span class="haze">Pitch</span> <span data-t="pit"> 00°</span> }<i><b data-bar="pit"></b></i></div>
+            <div>{ <span class="haze">Roll</span> <span data-t="rol"> 00°</span> }<i><b data-bar="rol"></b></i></div>
+            <div>{ <span class="haze">Speed</span> <span data-t="spd">0.0</span> }<i><b data-bar="spd"></b></i></div>
+            <div>{ <span class="haze">Scanned</span> <span data-t="map">0%</span> }<i><b data-bar="map"></b></i></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SOFTWARE ============ -->
+    <section id="software" data-section="software" aria-labelledby="software-title">
+      <h2 id="software-title" class="display sw-title" data-io aria-label="One catch"><span class="mask"><span
+            aria-hidden="true">One catch</span></span></h2>
+      <div class="sw-body" data-io>
+        <div class="hl" style="position:relative;left:0;right:0;margin:0 12px"></div>
+        <div class="vl md" style="left:50%;top:0;height:46vh"></div>
+        <div class="sw-grid">
+          <div>
+            <div class="lbl"><span class="mono br">On chain</span><i class="dash"></i></div>
+          </div>
+          <p class="sw-copy" data-words>When a coin cracks, the autopilot reads it, arms it, buys it, burns it and logs
+            it. One public Solana transaction, about five minutes after the line breaks.</p>
+        </div>
+        <div class="pipe" id="pipe">
+          <div class="pipe-head">
+            <div><span class="mono haze">Crack → burn</span>
+              <p class="pipe-time" id="pipeTime">00:00<small>min</small></p>
+            </div>
+            <span class="mono haze" id="pipeState">Waiting for a crack</span>
+          </div>
+          <div class="track"><b id="pipeFill"></b><i id="pipeDot" style="left:0"></i></div>
+          <ol class="pstages" id="pStages">
+            <li><b>Watch</b><span class="mono">Read candles</span></li>
+            <li><b>Arm</b><span class="mono">-30% from high</span></li>
+            <li><b>Buy</b><span class="mono">20% via Jupiter</span></li>
+            <li><b>Burn</b><span class="mono">Same transaction</span></li>
+            <li><b>Log</b><span class="mono">Memo on chain</span></li>
+          </ol>
+          <div class="files mono" id="files">
+            <span>swap.tx</span><span>burn.tx</span><span>memo.txt</span><span>reserve.json</span>
+          </div>
+        </div>
+      </div>
+      <div class="sw-fade" aria-hidden="true"></div>
+    </section>
+
+    <!-- ============ TERRAIN ============ -->
+    <section id="terrain" class="sec" data-section="terrain" style="--h:380vh;--hm:400vh"
+      aria-labelledby="terrain-title">
+      <div class="frame">
+        <div class="ter-head">
+          <div>
+            <h2 id="terrain-title" class="mono">[ Flight log ]</h2>
+            <p>A coin's chart drawn as ground, line by line, the way the autopilot reads it.
+              <a class="ter-link" href="#/log">Open the flight log →</a></p>
+          </div>
+          <span class="mono haze md">Scan line · <span id="terLine">000</span>/044</span>
+        </div>
+        <canvas id="terOver" aria-hidden="true"></canvas>
+        <div id="terClip">
+          <canvas id="terCv" aria-hidden="true"></canvas>
+          <div id="hsWrap"></div>
+        </div>
+        <div class="ter-foot" id="terFoot">
+          <div><span class="mono br">Coin chart, read as ground</span><span class="mono" style="color:rgba(29,42,49,.7)">Every
+              line is one candle window</span></div>
+          <div style="align-items:flex-end;text-align:right"><span class="mono">LINE -30%</span><span
+              class="mono" style="color:rgba(29,42,49,.7)">SCAN 5 MIN</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer id="contact" data-section="footer" aria-labelledby="footer-title">
+    <div class="ft-stage">
+      <div class="ft-glow" aria-hidden="true"></div>
+      <div id="viewer" role="application" aria-roledescription="drone viewer"
+        aria-label="Drone viewer. Drag, or use the left and right arrow keys, to turn the drone." tabindex="0"
+        data-cursor="hover"><canvas id="viewCv" aria-hidden="true"></canvas></div>
+      <span class="mono drag-hint" id="dragHint" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16.466 7.5C15.643 4.237 13.952 2 12 2 9.239 2 7 6.477 7 12s2.239 10 5 10c.342 0 .677-.069 1-.2" />
+          <path d="m15.194 13.707 3.814 1.86-1.86 3.814" />
+          <path
+            d="M19 15.57c-1.804.885-4.274 1.43-7 1.43-5.523 0-10-2.239-10-5s4.477-5 10-5c4.838 0 8.873 1.718 9.8 4" />
+        </svg>Drag to turn</span>
+      <div class="ft-corner"><span class="mono br">CTRL</span><span class="mono">Autopilot engaged</span>
+      </div>
+    </div>
+    <div class="ft-line"></div>
+    <div class="ft-cta">
+      <h2 id="footer-title">Launch a coin that catches its own dips.</h2>
+      <div>
+        <p>One signature on Raydium LaunchLab. About 0.03 SOL in network fees and rent, plus any first buy. No launch
+          fee.</p><button
+          class="btn lg" data-book>Launch a coin<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round">
+            <path d="M7 7h10v10M7 17 17 7" />
+          </svg></button>
+      </div>
+    </div>
+    <div class="ft-nav">
+      <p class="ft-word" aria-hidden="true">ctrl</p>
+      <nav aria-label="Platform"><span class="mono br haze">Platform</span>
+        <ul>
+          <li><a href="#gear">Autopilot<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14m-7-7 7 7-7 7" />
+              </svg></a></li>
+          <li><a href="#numbers">The rule<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14m-7-7 7 7-7 7" />
+              </svg></a></li>
+          <li><a href="#terrain">Flight log<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <path d="M5 12h14m-7-7 7 7-7 7" />
+              </svg></a></li>
+          <li><a href="#/coins">Coins<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <path d="M5 12h14m-7-7 7 7-7 7" />
+              </svg></a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Links"><span class="mono br haze">Links</span>
+        <ul>
+          <li data-cfg="x"><a href="#" target="_blank" rel="noopener" data-link="x">X<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14m-7-7 7 7-7 7" />
+              </svg></a></li>
+          <li data-cfg="telegram"><a href="#" target="_blank" rel="noopener" data-link="telegram">Telegram<svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14m-7-7 7 7-7 7" />
+              </svg></a></li>
+          <li data-cfg="ca"><button type="button" data-copy-ca>Contract<svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14m-7-7 7 7-7 7" />
+              </svg></button></li>
+          <li data-cfg="repo"><a href="#" target="_blank" rel="noopener" data-link="repo">Repo<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <path d="M5 12h14m-7-7 7 7-7 7" />
+              </svg></a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="ft-bot"><span class="mono">© 2026 CTRL</span><span
+        class="mono">Not financial advice. Meme coins can lose all their value. Verify the contract on the official X.</span><span class="mono">CTRL v1.0</span></div>
+  </footer>
+
+  <!-- ============ LAUNCH DIALOG ============ -->
+  <dialog id="dlg" aria-labelledby="launch-title">
+    <div class="dlg-in">
+      <div class="dlg-head">
+        <div><span class="mono br haze">New coin</span>
+          <h2 id="launch-title">Launch a coin on autopilot.</h2>
+        </div>
+        <button type="button" class="x" aria-label="Close" data-close><svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg></button>
+      </div>
+      <form id="form" novalidate>
+        <div class="wallet-row">
+          <p class="mono" id="walletLine">Connect a wallet. Never paste a key.</p>
+          <button type="button" class="btn btn-line" id="walletBtn">Connect wallet</button>
+        </div>
+        <div class="fgrid">
+          <label><span class="mono">Name *</span><input class="inp" name="name" maxlength="32" autocomplete="off"
+              placeholder="Coin name"><span class="err" data-err="name"></span></label>
+          <label><span class="mono">Ticker *</span><input class="inp" name="ticker" maxlength="10" autocomplete="off"
+              placeholder="TICKER"><span class="err" data-err="ticker"></span></label>
+          <label class="span2" id="imgField"><span class="mono">Image *</span>
+            <span class="img-pick"><input class="inp" type="file" name="imageFile" accept="image/png,image/jpeg,image/gif,image/webp"><input class="inp" name="imageUrl" type="url" placeholder="https://… image URL" autocomplete="off"></span>
+            <span class="err" data-err="image"></span></label>
+          <label class="span2" id="metaField" hidden><span class="mono">Metadata JSON URL *</span><input class="inp" name="metaUrl" type="url"
+              placeholder="https://… where you host metadata.json" autocomplete="off">
+            <span class="hint">No upload service is set up here, so host the metadata yourself:
+              <button type="button" class="linkbtn" id="metaDl">download metadata.json</button>, put it online, paste its URL.</span>
+            <span class="err" data-err="metaUrl"></span></label>
+          <label class="span2"><span class="mono">Description</span><textarea class="inp" name="description" rows="2" maxlength="500"
+              placeholder="What is this coin about?"></textarea></label>
+          <label><span class="mono">First buy (SOL)</span><input class="inp" name="buy" inputmode="decimal" placeholder="0"
+              autocomplete="off"><span class="err" data-err="buy"></span></label>
+          <label><span class="mono">X link</span><input class="inp" name="xlink" type="url" placeholder="https://x.com/…"
+              autocomplete="off"></label>
+          <label class="span2"><span class="mono">Website</span><input class="inp" name="website" type="url"
+              placeholder="https://…" autocomplete="off"></label>
+        </div>
+        <p class="rulebox mono">Reserve 1% · Trigger -30% from 24h high · Spend 20% per catch · Cooldown 1 hour · Burn 100%.
+          Written into the coin's metadata. Nobody can change it.</p>
+        <div class="ffoot">
+          <p id="costLine">About 0.03 SOL in network fees and rent, plus your first buy.</p>
+          <button type="submit" class="btn" id="sendBtn"><span id="sendTxt">Sign and launch</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7h10v10M7 17 17 7" /></svg><i class="spin"></i></button>
+        </div>
+        <p class="err form-err" id="formErr" role="alert"></p>
+      </form>
+      <div class="ok" id="ok">
+        <svg viewBox="0 0 56 56" fill="none" aria-hidden="true">
+          <circle cx="28" cy="28" r="27" stroke="#dde3e5" />
+          <circle cx="28" cy="28" r="27" stroke="#1d2a31" stroke-dasharray="170" stroke-dashoffset="170"
+            style="transition:stroke-dashoffset 1s cubic-bezier(.22,1,.36,1)" id="okRing" transform="rotate(-90 28 28)" />
+          <path d="m19 28.5 6 6 12-13" stroke="#1d2a31" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="mono br haze">Launched</span>
+        <h3>Your coin is flying.</h3>
+        <p id="okTxt"></p>
+        <div class="ok-btns"><a class="btn" id="okCoin" href="#/coins">Open coin page</a><a class="btn btn-line" id="okTx"
+            href="#" target="_blank" rel="noopener">View on Solscan</a><button class="btn btn-line" type="button" data-close>Close</button></div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ============ ROUTE PAGES (#/coins, #/coin/<mint>, #/log) ============ -->
+  <div id="view" hidden>
+    <div class="view-in">
+      <div class="view-bar">
+        <a href="#hero" class="mono view-back">← Back</a>
+        <nav class="view-tabs" aria-label="Pages"><a href="#/coins" class="mono">Coins</a><a href="#/log" class="mono">Flight log</a></nav>
+        <button class="btn" type="button" data-book>Launch a coin<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7h10v10M7 17 17 7" /></svg></button>
+      </div>
+      <main id="viewBody" tabindex="-1"></main>
+      <p class="view-risk mono">Not financial advice. Meme coins can lose all their value. Verify the contract on the official X.</p>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/rule.js"></script>
+  <script src="js/sources.js"></script>
+  <script src="js/site.js"></script>
+  <script src="js/app.js"></script>
+</body>
+
+</html>
