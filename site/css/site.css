@@ -3399,3 +3399,5 @@ body { font-weight: 500 }
 #prePctWrap { font-weight: 700; letter-spacing: -.04em }
 .hero-h, .promise-h, .gear-big, .sw-copy, .pg-h, .dlg-head h2, #footer-title { letter-spacing: -.03em }
 @media(max-width:639px) { .ghost span { font-size: 40vw; transform: translateY(8%) } }
+.countdown { margin-top: 12px; text-align: center; font-size: 14px; font-weight: 600 }
+.countdown b { font-variant-numeric: tabular-nums }

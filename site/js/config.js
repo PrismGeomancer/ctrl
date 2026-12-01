@@ -11,6 +11,7 @@ window.CTRL = {
   heliusKey: '',     // optional; if set, rpc becomes https://mainnet.helius-rpc.com/?api-key=<key>
   platformId: '',    // CTRL's Raydium LaunchLab platform config (print it with: npm run setup-platform)
   autopilot: '',     // autopilot wallet public key (signs every catch)
+  liveAt: '2026-12-01T09:42:50Z', // countdown in the launch dialog while platformId is empty; empty hides it
   memoPrefix: 'ctrl:catch',
   rule: { reserveBps: 100, triggerBps: 3000, spendBps: 2000, cooldownMin: 60, scanMin: 5 },
 

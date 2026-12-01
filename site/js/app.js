@@ -336,6 +336,12 @@
   $$('[data-book]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); location.hash = '#/launch'; }));
   document.addEventListener('click', e => { const b = e.target.closest('#viewBody [data-book]'); if (b) location.hash = '#/launch'; });
 
+  const liveAt = Date.parse(C.liveAt || '');
+  if (!C.platformId && liveAt) {
+    const tickDown = () => { const s = Math.max(0, Math.ceil((liveAt - Date.now()) / 1000)); $('#countdownTime').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+    tickDown(); setInterval(tickDown, 1000); $('#countdown').hidden = false;
+  }
+
   function openLaunch() {
     window.CTRLSite && window.CTRLSite.setMenu(false);
     if (!dlg.open) {
